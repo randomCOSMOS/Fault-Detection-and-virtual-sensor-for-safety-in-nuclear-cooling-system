@@ -1,72 +1,94 @@
-	# Base Specs:
+# Base Specs:
+
 - Type: Fixed Step
-- Solver: ide4 (Runga Kutta)
-	- Continuous dynamics (Transfer Fcn, Integrator)
-	- Smooth signals (flow, temperature, pressure)
-	- Fault injection (drift, bias, noise)
-	- ML needs **uniformly sampled data**
-- Step Size: 0.1
-- Stop Time: 200
+- Solver: **ode4 (Runge Kutta)**
+    - Continuous dynamics (Transfer Fcn, Integrator)
+    - Smooth signals (flow, temperature, pressure)
+    - Fault injection (drift, bias, noise)
+    - ML needs **uniformly sampled data**
+- Step Size: **0.1**
+- Stop Time: **200**
 # Starting Values:
 ## Pump Speed (RPM):
-- Initial = 1500
-- Final = 2500
-- Step = 5sec
+- Initial = **1500**
+- Final = **3000**
+- Step = **5 sec**
 ## Coolant Flow (F):
 - Formula
 ```c
-F = 0.01 × ( 1 / (8s + 1) ) × RPM
+F = (1 / (8s + 1)) × (0.01 × RPM)
 ```
+
 - RPM goes through a **first-order lag** (8s time constant).
 ## Valve Position (V):
-- V  = 0.8
-- Valve is 80% open.
+- **V = 0.8**
+- Valve is **80% open.**
 ## Core Inlet Temperature (Tin):
-- Tin = 280 ℃
+- **Tin = 280 ℃**
 ## Core Outlet Temperature (Tout):
 - Formula
 ```c
 Tout = ( 1 / (5s + 1) ) × [ Tin + 0.05 × F ]
 ```
 - Heat rises proportional to Flow.
-- 5s Thermal Delay.
+- **5s Thermal Delay.**
 ## Pressure (P):
+
 - Formula
 ```c
 P = ( 1 / (6s + 1) ) × [ 2 × F − V ]
 ```
-- Flow ↑  = Pressure ↑
+- Flow ↑ = Pressure ↑
 - Valve Opening ↑ = Pressure ↓
-## Pressurizer Level (L) (Unique):
-- Formula
-```c
-L = 0.01 × ∫ (P − 150) dt
-```
-- Taking Nominal Pressure = 150
-- Level Rises if P > 150, and vice versa.
 
 # Faults:
 
-| **Time**    | **Fault**        |
-| ------- | ------------ |
-| 0-60    | Normal       |
-| 60+     | Bias + Drift |
-| 120+    | Stuck At     |
-| 140-150 | Dropout      |
-## Bias
-- +0.05 at 60 secs
+|**Time**|**Fault**|
+|---|---|
+|0–60|Normal|
+|60–120|Bias + Drift|
+|120–140|Stuck At|
+|140–150|Dropout|
+|150–200|Stuck At|
+
+## Noise
+
+Gaussian sensor noise added to signals.
+
+|Variable|Noise|
+|---|---|
+|RPM|**0.01**|
+|F|**0.02**|
+|P|**0.02**|
+|Tin|**0.02**|
+|Tout|**0.02**|
+|V|**0.003**|
+
+## Bias (starts at 60 sec)
+
+|Variable|Bias|
+|---|---|
+|RPM|**+5**|
+|F|**+0.1**|
+|P|**+0.5**|
+|Tin|**+2**|
+|Tout|**+2**|
+
+(V has **no bias**)
 ## Drift
-- +0.02 slope
+
+- **+0.02 slope**
+- Applied after **60 seconds**
 ## Stuck Values
-- RPM: 2500
-- F: 5
-- Tout: 300
-- P: 150
-## Not chosen but possible Stuck Values
-- V: 0.8  
-- L: 50
-- Tin: 280
-> Generally these variable stay clean in the real settings.
+
+|Variable|Value|
+|---|---|
+|RPM|**2500**|
+|F|**4.5**|
+|Tout|**300**|
+|P|**150**|
+
+**Tin does not have a stuck fault.**
 # Output:
 ## CSV
 
